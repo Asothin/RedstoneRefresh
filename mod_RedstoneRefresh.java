@@ -85,7 +85,7 @@ public class mod_RedstoneRefresh extends BaseMod {
 
     @Override
     public String Version() {
-        return "1.0 (Beta 1.7.3)";
+        return "1.1 (Beta 1.7.3)";
     }
 
     // ---------------------------------------------------------------- config
