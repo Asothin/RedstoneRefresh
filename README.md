@@ -12,12 +12,14 @@ This mod was made with Claude Sonnet 5.5.
 Before installing the mod, make sure you back up your save files if they contain a lot of complex redstone. While the mod does not store any data in your world files, it can trigger unintended redstone block updates, that can desynchronize or break complex setups.
 ## Installation
 Single player:
+
 **Requires** Risugami's ModLoader to be installed: https://mcarchive.net/mods/modloader?gvsn=b1.7.3
 1. Download "RedstoneRefresh-b1.7.3.jar".
 2. Place the jar in the .minecraft\mods\ folder.
 3. Done.
 
 Multiplayer:
+
 **Requires** Risugami's ModLoader and ModLoaderMP: https://mcarchive.net/mods/modloader?gvsn=b1.7.3 https://mcarchive.net/mods/modloadermp?gvsn=b1.7.3
 1. Install "ModLoader" and "ModLoaderMP 1.7.3 Unofficial v2" on the client.
 2. Install "ModLoaderMp 1.7.3 Unofficial Server v2" on the server (extract the ModLoader's .zip contents into the minecraft_server.jar).
