@@ -22,13 +22,13 @@ Before installing the mod, make sure you back up your save files if they contain
 1. Both "ModLoader" and "ModLoaderMP 1.7.3 Unofficial v2" must be installed on the client.
 2. Install "ModLoaderMp 1.7.3 Unofficial Server v2" on the server (extract the ModLoader's .zip contents into the minecraft_server.jar).
 3. Download "server_RedstoneRefresh-b1.7.3.jar".
-4. Place the jar in the <server>\mods\ folder.
+4. Place the jar in the [server]\mods\ folder.
 5. Single player RedstoneRefresh mod is not required to connect to the server.
 6. Done.
 ## Features
 In beta 1.7.3 when the player loads a world, goes through a nether portal, or generates unloaded chunks, any active redstone lines or clocks remain stuck in their last state. This mod detects blocks with specific IDs, and when such a block's location is within the mod's scan radius, it forces a block update around them, akin to placing a fresh block in their spot. This triggers a block update in the block itself, and the blocks around it, refreshing any stale/stuck circuits.
 ## Config
-You can find the mod's config file "redstonerefresh.config" in the ".minecraft\config\" folder after launching the game; or in the "<server>\config\" after launching the server. Any changes made to the file require a game/server restart.
+You can find the mod's config file "redstonerefresh.config" in the ".minecraft\config\" folder after launching the game; or in the "[server]\config\" after launching the server. Any changes made to the file require a game/server restart.
 ### Settings:
 System settings
 - scan_radius - the distance the mod should perform scans for redstone. Default: 16 (Far render distance).
