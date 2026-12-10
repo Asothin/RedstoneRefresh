@@ -1,6 +1,7 @@
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.net.URL;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
@@ -28,6 +29,10 @@ import net.minecraft.server.MinecraftServer;
  *
  * Runs as a ModLoader(Mp) server mod: put the jar containing mod_RedstoneRefresh.class in
  * "mods" next to server.jar. Called once per server tick through ModLoader.OnTick.
+ *
+ * HeightsBeta (build height 256) is supported when it is installed and active: in a
+ * 256-high world the blocks above y=127 are refreshed too. Without HeightsBeta nothing
+ * changes. All HeightsBeta access is by reflection, so this mod has no dependency on it.
  *
  * Settings live in "redstonerefresh.config", in the "config" folder next to server.jar. It is
  * created with the defaults on first start. Edit it and restart the server.
@@ -85,6 +90,14 @@ public class mod_RedstoneRefresh extends BaseModMp {
     private static final Map<dj, Set<Long>> PROCESSED = new IdentityHashMap<dj, Set<Long>>();
     private static final Map<dj, int[]> TICKS = new IdentityHashMap<dj, int[]>();
     private static Field chunkMapField;
+
+    // HeightsBeta (optional). Looked up on the first tick, after every mod has loaded.
+    private static boolean hbLookedUp;
+    private static Method hbHeight;       // HB.height(World): 256 when the world is a tall one
+    private static Field hbChunkUpper;    // Chunk.hbU: the upper half (y 128-255) of a chunk, or null
+    private static Field hbUpperBlocks;   // HBUpper.blocks: its block ids, index = x << 11 | z << 7 | (y - 128)
+    /** Marks a hit that lies in the upper half (the lower half has indexes below 32768). */
+    private static final int UPPER = 1 << 20;
     private static boolean reflectionFailed;
     private static boolean running;
 
@@ -106,11 +119,14 @@ public class mod_RedstoneRefresh extends BaseModMp {
 
     @Override
     public String Version() {
-        return "1.1 (Beta 1.7.3)";
+        return "1.2 (Beta 1.7.3)";
     }
 
     @Override
     public void OnTickInGame(MinecraftServer server) {
+        if (!hbLookedUp) {
+            lookUpHeightsBeta();
+        }
         for (dp world : server.e) {
             if (world != null) {
                 tick(world);
@@ -490,8 +506,49 @@ public class mod_RedstoneRefresh extends BaseModMp {
         return true;
     }
 
+    /** Finds HeightsBeta, if it is installed and compatible. Any problem leaves it switched off. */
+    private static void lookUpHeightsBeta() {
+        hbLookedUp = true;
+        try {
+            ClassLoader loader = mod_RedstoneRefresh.class.getClassLoader();
+            Class<?> hb = Class.forName("HB", false, loader);
+            Class<?> upper = Class.forName("HBUpper", false, loader);
+            Method height = hb.getMethod("height", dj.class);
+            Field chunkUpper = hi.class.getDeclaredField("hbU");
+            Field upperBlocks = upper.getField("blocks");
+            if (height.getReturnType() != int.class || chunkUpper.getType() != upper || upperBlocks.getType() != byte[].class) {
+                return;
+            }
+            chunkUpper.setAccessible(true);
+            hbHeight = height;
+            hbChunkUpper = chunkUpper;
+            hbUpperBlocks = upperBlocks;
+            System.out.println("[RedstoneRefresh] HeightsBeta found: blocks above y=127 are refreshed in tall worlds");
+        } catch (Throwable t) {
+            // HeightsBeta is not installed (or not the version this expects): vanilla behaviour
+        }
+    }
+
+    /** The block ids of a chunk's upper half (y 128-255), or null if the world is not tall or the chunk has none. */
+    private static byte[] upperBlocks(dj world, hi chunk) {
+        if (hbHeight == null) {
+            return null;
+        }
+        try {
+            if (((Integer) hbHeight.invoke(null, world)).intValue() != 256) {
+                return null;
+            }
+            Object upper = hbChunkUpper.get(chunk);
+            return upper == null ? null : (byte[]) hbUpperBlocks.get(upper);
+        } catch (Throwable t) {
+            hbHeight = null; // something is off: stop using HeightsBeta rather than fail every chunk
+            return null;
+        }
+    }
+
     private static void refreshChunk(dj world, hi chunk) {
         byte[] blocks = chunk.b;
+        byte[] upper = upperBlocks(world, chunk);
         int baseX = chunk.j << 4;
         int baseZ = chunk.k << 4;
 
@@ -507,14 +564,25 @@ public class mod_RedstoneRefresh extends BaseModMp {
                 hits[n++] = i;
             }
         }
+        if (upper != null) {
+            for (int i = 0; i < upper.length; i++) {
+                int id = upper[i] & 0xFF;
+                if (metaMask[id] != 0) {
+                    if (n == hits.length) {
+                        hits = Arrays.copyOf(hits, hits.length * 2);
+                    }
+                    hits[n++] = i | UPPER;
+                }
+            }
+        }
 
         int dust = 0, torches = 0, repeaters = 0, other = 0;
         for (int h = 0; h < n; h++) {
             int i = hits[h];
-            // b1.7.3 chunk layout: index = x << 11 | z << 7 | y
+            // chunk layout: index = x << 11 | z << 7 | y   (y - 128 in the upper half)
             int x = baseX + ((i >> 11) & 15);
             int z = baseZ + ((i >> 7) & 15);
-            int y = i & 127;
+            int y = (i & 127) + ((i & UPPER) != 0 ? 128 : 0);
 
             int id = world.a(x, y, z);
             if (metaMask[id] == 0 || na.m[id] == null) {
