@@ -20,7 +20,7 @@ Before installing the mod, make sure you back up your save files if they contain
 ### Multiplayer:
 **Requires** Risugami's [ModLoader](https://mcarchive.net/mods/modloader?gvsn=b1.7.3) and [ModLoaderMP](https://mcarchive.net/mods/modloadermp?gvsn=b1.7.3).
 1. Both "ModLoader" and "ModLoaderMP 1.7.3 Unofficial v2" must be installed on the client.
-2. Install "ModLoaderMp 1.7.3 Unofficial Server v2" on the server (extract the ModLoader's .zip contents into the minecraft_server.jar).
+2. Install "ModLoaderMp 1.7.3 Unofficial **Server** v2" on the server (extract the ModLoader's .zip contents into the minecraft_server.jar).
 3. Download "server_RedstoneRefresh-b1.7.3.jar".
 4. Place the jar in the [server]\mods\ folder.
 5. Single player RedstoneRefresh mod is not required to connect to the server.
